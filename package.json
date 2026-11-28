@@ -1,0 +1,19 @@
+{
+  "name": "unicorn-sacred-taco",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Єдиноріг та Священне Тако — 2D екшен-платформер на власному рушії TacoEngine (Основи розроблення комп'ютерних ігор 2026)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "vite": "^5.4.10",
+    "vitest": "^2.1.4"
+  }
+}
