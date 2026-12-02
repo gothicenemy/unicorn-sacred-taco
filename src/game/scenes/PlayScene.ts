@@ -696,7 +696,8 @@ export class PlayScene implements Scene {
         const y = r * ts;
 
         if (t === 1) {
-          const isTop = (tiles[r - 1]?.[c] ?? 0) !== 1;
+          const above = tiles[r - 1]?.[c] ?? 0;
+          const isTop = above === 0 || above === 2;
           const srcCol = isTop ? biomePairCol : biomePairCol + 1;
           this.assets.drawRegion(ctx, 'tileset', srcCol * 16, 0, 16, 16, x, y, ts, ts);
         } else if (t === 2) {
@@ -725,10 +726,16 @@ export class PlayScene implements Scene {
           this.assets.drawRegion(ctx, 'tileset', 112, 16, 16, 16, x, y, ts, ts);
         }
 
-        if (showHb && t !== 0) {
+        if (showHb && t !== 0 && !(t === 8 && this.gatesOpen)) {
           ctx.strokeStyle = t === 3 ? '#ff004d' : '#38b764';
           ctx.lineWidth = 1;
-          ctx.strokeRect(x, y, ts, ts);
+          if (t === 2) {
+            ctx.strokeRect(x, y, ts, 12);
+          } else if (t === 3) {
+            ctx.strokeRect(x + 6, y + 12, ts - 12, ts - 12);
+          } else {
+            ctx.strokeRect(x, y, ts, ts);
+          }
         }
       }
     }
@@ -852,7 +859,7 @@ export class PlayScene implements Scene {
     drawPixelPanel(ctx, VIRTUAL_WIDTH * 0.5 - 220, 170, 440, 340, '#181425', '#0d0a14', '#f4b41b');
 
     ctx.fillStyle = '#f4b41b';
-    ctx.font = '700 34px "Pixelify Sans", sans-serif';
+    ctx.font = '700 34px "Tektur", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('ПАУЗА', VIRTUAL_WIDTH * 0.5, 224);
 
@@ -884,7 +891,7 @@ export class PlayScene implements Scene {
 
     const isFinal = this.victoryState === 'gameWon';
     ctx.fillStyle = '#f4b41b';
-    ctx.font = '700 38px "Pixelify Sans", sans-serif';
+    ctx.font = '700 36px "Tektur", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(
       isFinal ? 'СВЯЩЕННЕ ТАКО ВІДНОВЛЕНО!' : 'РІВЕНЬ ПРОЙДЕНО!',

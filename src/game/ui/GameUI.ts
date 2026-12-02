@@ -50,7 +50,7 @@ export function drawPixelButton(
 
   ctx.save();
   ctx.fillStyle = disabled ? '#5a6988' : selected ? '#f4b41b' : '#f4f1de';
-  ctx.font = '700 18px "Pixelify Sans", "Rubik", sans-serif';
+  ctx.font = '700 17px "Tektur", "Rubik", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const text = selected && !disabled ? `> ${label} <` : label;
@@ -139,7 +139,7 @@ export function renderGameplayHUD(
       sy,
       slotW,
       58,
-      isActive ? '#262b44' : 'rgba(24, 20, 37, 0.9)',
+      isActive ? '#262b44' : '#181425',
       '#0d0a14',
       !isUnlocked ? '#2b3248' : isActive ? spec.primaryColor : '#5a6988'
     );
@@ -233,7 +233,7 @@ export function renderDialogueBox(
   assets.drawRegion(ctx, 'portraits', line.portrait * 32, 0, 32, 32, px, py, 112, 112);
 
   ctx.fillStyle = line.accentColor;
-  ctx.font = '700 20px "Pixelify Sans", "Rubik", sans-serif';
+  ctx.font = '700 20px "Tektur", "Rubik", sans-serif';
   ctx.textAlign = 'left';
   ctx.fillText(line.speakerUk, px + 132, by + 38);
 
@@ -269,7 +269,7 @@ export function renderAndHandleUpgradeModal(
   drawPixelPanel(ctx, mx, my, mw, mh, '#181425', '#0d0a14', '#f4b41b');
 
   ctx.fillStyle = '#f4b41b';
-  ctx.font = '700 26px "Pixelify Sans", "Rubik", sans-serif';
+  ctx.font = '700 25px "Tektur", "Rubik", sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('МАГАЗИН ШЕФА ХАЛАПЕНЬЙО', VIRTUAL_WIDTH * 0.5, my + 44);
 

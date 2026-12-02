@@ -182,7 +182,7 @@ export class ParticleSystem {
     }
 
     ctx.save();
-    ctx.font = '700 14px "Pixelify Sans", monospace';
+    ctx.font = '700 14px "Tektur", monospace';
     ctx.textAlign = 'center';
     for (const t of this.texts) {
       const rx = Math.round(t.x);

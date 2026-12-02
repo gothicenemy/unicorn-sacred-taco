@@ -96,10 +96,13 @@ export class MenuScene implements Scene {
     const offset = Math.floor(scroll * 1.8) % 48;
     for (let c = -1; c <= Math.ceil(VIRTUAL_WIDTH / 48) + 1; c++) {
       const dx = c * 48 - offset;
+      const worldCol = c + Math.floor((scroll * 1.8) / 48);
       this.assets.drawRegion(ctx, 'tileset', 0, 0, 16, 16, dx, VIRTUAL_HEIGHT - 96, 48, 48);
       this.assets.drawRegion(ctx, 'tileset', 16, 0, 16, 16, dx, VIRTUAL_HEIGHT - 48, 48, 48);
-      if ((c + Math.floor(scroll * 1.8 / 48)) % 4 === 0) {
+      if ((worldCol * 13 + 5) % 9 === 0) {
         this.assets.drawRegion(ctx, 'tileset', 16, 32, 16, 16, dx, VIRTUAL_HEIGHT - 144, 48, 48);
+      } else if ((worldCol * 7 + 3) % 8 === 0) {
+        this.assets.drawRegion(ctx, 'tileset', 0, 32, 16, 16, dx, VIRTUAL_HEIGHT - 144, 48, 48);
       }
     }
 
@@ -141,7 +144,7 @@ export class MenuScene implements Scene {
 
     // Title block
     ctx.fillStyle = '#0d0a14';
-    ctx.font = '700 54px "Pixelify Sans", sans-serif';
+    ctx.font = '800 50px "Tektur", sans-serif';
     ctx.fillText('ЄДИНОРІГ ТА', 76, 134);
     ctx.fillText('СВЯЩЕННЕ ТАКО', 76, 192);
 
@@ -198,7 +201,7 @@ export class MenuScene implements Scene {
     // Save stats panel
     drawPixelPanel(ctx, 740, 64, 468, 128, 'rgba(24, 20, 37, 0.92)', '#0d0a14', '#3a4466');
     ctx.fillStyle = '#f4b41b';
-    ctx.font = '700 16px "Pixelify Sans", sans-serif';
+    ctx.font = '700 16px "Tektur", sans-serif';
     ctx.fillText('ЖУРНАЛ ПРОХОДЖЕННЯ', 762, 92);
 
     ctx.fillStyle = '#e6e8f0';
@@ -215,7 +218,7 @@ export class MenuScene implements Scene {
     drawPixelPanel(ctx, 56, 44, VIRTUAL_WIDTH - 112, VIRTUAL_HEIGHT - 88, 'rgba(24, 20, 37, 0.96)', '#0d0a14', '#5a6988');
 
     ctx.fillStyle = '#f4b41b';
-    ctx.font = '700 30px "Pixelify Sans", sans-serif';
+    ctx.font = '700 30px "Tektur", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('ВИБІР РІВНЯ', VIRTUAL_WIDTH * 0.5, 92);
 
@@ -284,7 +287,7 @@ export class MenuScene implements Scene {
     drawPixelPanel(ctx, 44, 34, VIRTUAL_WIDTH - 88, VIRTUAL_HEIGHT - 68, 'rgba(24, 20, 37, 0.97)', '#0d0a14', '#5a6988');
 
     ctx.fillStyle = '#f4b41b';
-    ctx.font = '700 28px "Pixelify Sans", sans-serif';
+    ctx.font = '700 28px "Tektur", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('ТАКОПЕДІЯ: СТИХІЇ ТА ПЕРСОНАЖІ', VIRTUAL_WIDTH * 0.5, 78);
 
@@ -352,7 +355,7 @@ export class MenuScene implements Scene {
     drawPixelPanel(ctx, 250, 72, 780, 576, 'rgba(24, 20, 37, 0.97)', '#0d0a14', '#5a6988');
 
     ctx.fillStyle = '#f4b41b';
-    ctx.font = '700 28px "Pixelify Sans", sans-serif';
+    ctx.font = '700 28px "Tektur", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('НАЛАШТУВАННЯ', VIRTUAL_WIDTH * 0.5, 124);
 

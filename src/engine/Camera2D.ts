@@ -25,10 +25,11 @@ export class Camera2D {
       0,
       Math.max(0, worldWidth - VIRTUAL_WIDTH)
     );
+    const maxCamY = Math.max(0, worldHeight - 144 - VIRTUAL_HEIGHT);
     const desiredY = clamp(
-      targetY - VIRTUAL_HEIGHT * 0.54,
+      targetY - VIRTUAL_HEIGHT * 0.66,
       0,
-      Math.max(0, worldHeight - VIRTUAL_HEIGHT)
+      maxCamY
     );
 
     const smooth = 1 - Math.exp(-7.5 * dt);
@@ -49,7 +50,8 @@ export class Camera2D {
 
   public snapTo(targetX: number, targetY: number, worldWidth: number, worldHeight: number): void {
     this.x = clamp(targetX - VIRTUAL_WIDTH * 0.5, 0, Math.max(0, worldWidth - VIRTUAL_WIDTH));
-    this.y = clamp(targetY - VIRTUAL_HEIGHT * 0.54, 0, Math.max(0, worldHeight - VIRTUAL_HEIGHT));
+    const maxCamY = Math.max(0, worldHeight - 144 - VIRTUAL_HEIGHT);
+    this.y = clamp(targetY - VIRTUAL_HEIGHT * 0.66, 0, maxCamY);
   }
 
   public shake(intensity: number, duration = 0.22): void {
