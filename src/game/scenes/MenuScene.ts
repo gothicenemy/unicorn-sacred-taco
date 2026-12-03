@@ -16,6 +16,8 @@ export class MenuScene implements Scene {
   private tab: MenuTab = 'main';
   private animTime = 0;
   private selectedIndex = 0;
+  private prevMouseX = -1;
+  private prevMouseY = -1;
 
   constructor(
     private readonly input: InputManager,
@@ -181,10 +183,16 @@ export class MenuScene implements Scene {
       },
     ];
 
+    const mouseMoved =
+      Math.abs(this.input.mouseX - this.prevMouseX) > 1 ||
+      Math.abs(this.input.mouseY - this.prevMouseY) > 1;
+    this.prevMouseX = this.input.mouseX;
+    this.prevMouseY = this.input.mouseY;
+
     items.forEach((item, idx) => {
       const rect: Rect = { x: 72, y: 266 + idx * 62, w: 380, h: 50 };
       const hovered = pointInRect(this.input.mouseX, this.input.mouseY, rect);
-      if (hovered) this.selectedIndex = idx;
+      if (hovered && mouseMoved) this.selectedIndex = idx;
 
       drawPixelButton(ctx, rect, item.label, this.selectedIndex === idx, item.accent);
 
@@ -294,28 +302,29 @@ export class MenuScene implements Scene {
     ELEMENT_ORDER.forEach((el, idx) => {
       const spec = TACO_SPECS[el];
       const cx = 68 + idx * 290;
-      const cy = 104;
+      const cy = 100;
 
-      drawPixelPanel(ctx, cx, cy, 274, 248, '#201b30', '#0d0a14', spec.primaryColor);
-      this.assets.drawRegion(ctx, 'icons', spec.iconCol * 16, 0, 16, 16, cx + 117, cy + 16, 40, 40);
+      drawPixelPanel(ctx, cx, cy, 274, 254, '#201b30', '#0d0a14', spec.primaryColor);
+      // Exact 3x integer scale (16 -> 48)
+      this.assets.drawRegion(ctx, 'icons', spec.iconCol * 16, 0, 16, 16, cx + 113, cy + 14, 48, 48);
 
       ctx.fillStyle = spec.primaryColor;
-      ctx.font = '700 15.5px "Rubik", sans-serif';
+      ctx.font = '700 16.5px "Rubik", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(spec.nameUk, cx + 137, cy + 78);
+      ctx.fillText(spec.nameUk, cx + 137, cy + 80);
 
       ctx.fillStyle = '#f4b41b';
-      ctx.font = '600 12px "JetBrains Mono", monospace';
-      ctx.fillText(`[${spec.hotkey}] ${spec.abilityNameUk}`, cx + 137, cy + 98);
+      ctx.font = '700 13px "JetBrains Mono", monospace';
+      ctx.fillText(`[${spec.hotkey}] ${spec.abilityNameUk}`, cx + 137, cy + 101);
 
-      ctx.fillStyle = '#e6e8f0';
-      ctx.font = '400 12.5px "Rubik", sans-serif';
+      ctx.fillStyle = '#f1f5f9';
+      ctx.font = '400 13.5px "Rubik", sans-serif';
       ctx.textAlign = 'left';
-      wrapText(ctx, spec.descriptionUk, cx + 16, cy + 124, 242, 17);
+      wrapText(ctx, spec.descriptionUk, cx + 16, cy + 128, 242, 19);
 
-      ctx.fillStyle = '#8b9bb4';
-      ctx.font = '500 12px "Rubik", sans-serif';
-      wrapText(ctx, `Порада: ${spec.tacticalTipUk}`, cx + 16, cy + 194, 242, 16);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '500 13px "Rubik", sans-serif';
+      wrapText(ctx, `Порада: ${spec.tacticalTipUk}`, cx + 16, cy + 198, 242, 18);
     });
 
     const chars = [
@@ -327,17 +336,18 @@ export class MenuScene implements Scene {
     chars.forEach((c, i) => {
       const bx = 68 + i * 386;
       const by = 372;
-      drawPixelPanel(ctx, bx, by, 368, 120, '#1c182b', '#0d0a14', '#3a4466');
-      this.assets.drawRegion(ctx, 'portraits', c.id * 32, 0, 32, 32, bx + 16, by + 16, 88, 88);
+      drawPixelPanel(ctx, bx, by, 368, 124, '#1c182b', '#0d0a14', '#3a4466');
+      // Exact 3x integer scale (32 -> 96)
+      this.assets.drawRegion(ctx, 'portraits', c.id * 32, 0, 32, 32, bx + 14, by + 14, 96, 96);
 
       ctx.fillStyle = '#f4b41b';
-      ctx.font = '700 16px "Rubik", sans-serif';
+      ctx.font = '700 17px "Rubik", sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText(c.name, bx + 118, by + 40);
+      ctx.fillText(c.name, bx + 124, by + 40);
 
-      ctx.fillStyle = '#c2c3c7';
-      ctx.font = '400 13px "Rubik", sans-serif';
-      wrapText(ctx, c.role, bx + 118, by + 64, 232, 18);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '400 14px "Rubik", sans-serif';
+      wrapText(ctx, c.role, bx + 124, by + 66, 228, 20);
     });
 
     const backBtn: Rect = { x: VIRTUAL_WIDTH * 0.5 - 120, y: VIRTUAL_HEIGHT - 94, w: 240, h: 44 };

@@ -13,12 +13,23 @@ async function bootstrap(): Promise<void> {
   if (!canvas) {
     throw new Error('Canvas #game-canvas not found');
   }
-  canvas.width = VIRTUAL_WIDTH;
-  canvas.height = VIRTUAL_HEIGHT;
   const ctx = canvas.getContext('2d');
   if (!ctx) {
     throw new Error('2D context unavailable');
   }
+
+  // Render internal buffer at 2x..3x HiDPI so text & UI borders stay razor-sharp on any monitor scaling
+  const syncCanvasDpi = (): number => {
+    const dpr = Math.max(2, Math.min(3, window.devicePixelRatio || 1));
+    const targetW = Math.round(VIRTUAL_WIDTH * dpr);
+    const targetH = Math.round(VIRTUAL_HEIGHT * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+    return dpr;
+  };
+  syncCanvasDpi();
 
   const save = new SaveManager();
   const audio = new AudioEngine();
@@ -69,7 +80,6 @@ async function bootstrap(): Promise<void> {
 
   const loop = new GameLoop(
     (dt) => {
-      // Dev keys: F2 = AABB hitboxes, F3 = FPS/Step overlay, F4 = unlock all levels & tacos
       if (input.wasPressed('F2')) {
         scenes.showHitboxes = !scenes.showHitboxes;
       }
@@ -92,6 +102,9 @@ async function bootstrap(): Promise<void> {
       input.endStep();
     },
     (alpha) => {
+      const dpr = syncCanvasDpi();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.imageSmoothingEnabled = false;
       scenes.render(ctx, alpha, loop.telemetry, particles.count);
     }
   );

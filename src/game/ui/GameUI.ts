@@ -157,9 +157,9 @@ export function renderGameplayHUD(
     ctx.fillText(`[${spec.hotkey}]`, sx + 8, sy + 18);
 
     if (isUnlocked) {
-      assets.drawRegion(ctx, 'icons', spec.iconCol * 16, 0, 16, 16, sx + 42, sy + 7, 26, 26);
+      assets.drawRegion(ctx, 'icons', spec.iconCol * 16, 0, 16, 16, sx + 38, sy + 5, 32, 32);
     } else {
-      assets.drawRegion(ctx, 'icons', 0, 16, 16, 16, sx + 43, sy + 7, 24, 24);
+      assets.drawRegion(ctx, 'icons', 0, 16, 16, 16, sx + 38, sy + 5, 32, 32);
     }
 
     ctx.fillStyle = isUnlocked ? '#f4f1de' : '#5a6988';
@@ -218,32 +218,32 @@ export function renderDialogueBox(
   assets: AssetLoader
 ): void {
   const boxW = 880;
-  const boxH = 152;
+  const boxH = 160;
   const bx = Math.round((VIRTUAL_WIDTH - boxW) * 0.5);
   const by = VIRTUAL_HEIGHT - boxH - 24;
 
   ctx.save();
   drawPixelPanel(ctx, bx, by, boxW, boxH, '#181425', '#0d0a14', line.accentColor);
 
-  // 32x32 pixel portrait scaled 3.5x = 112x112
-  const px = bx + 20;
-  const py = by + 20;
+  // Exact 4x integer scale (32 -> 128)
+  const px = bx + 16;
+  const py = by + 16;
   ctx.fillStyle = '#0d0a14';
-  ctx.fillRect(px - 2, py - 2, 116, 116);
-  assets.drawRegion(ctx, 'portraits', line.portrait * 32, 0, 32, 32, px, py, 112, 112);
+  ctx.fillRect(px - 2, py - 2, 132, 132);
+  assets.drawRegion(ctx, 'portraits', line.portrait * 32, 0, 32, 32, px, py, 128, 128);
 
   ctx.fillStyle = line.accentColor;
   ctx.font = '700 20px "Tektur", "Rubik", sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText(line.speakerUk, px + 132, by + 38);
+  ctx.fillText(line.speakerUk, px + 148, by + 40);
 
   const slice = line.textUk.slice(0, Math.floor(visibleChars));
   ctx.fillStyle = '#f4f1de';
-  ctx.font = '500 16.5px "Rubik", sans-serif';
-  wrapText(ctx, slice, px + 132, by + 68, boxW - 176, 24);
+  ctx.font = '500 17px "Rubik", sans-serif';
+  wrapText(ctx, slice, px + 148, by + 72, boxW - 190, 25);
 
-  ctx.fillStyle = '#8b9bb4';
-  ctx.font = '600 12px "JetBrains Mono", monospace';
+  ctx.fillStyle = '#b0bdd0';
+  ctx.font = '600 12.5px "JetBrains Mono", monospace';
   ctx.textAlign = 'right';
   ctx.fillText('[Space / Enter / Клік] Далі >>', bx + boxW - 20, by + boxH - 16);
   ctx.restore();
