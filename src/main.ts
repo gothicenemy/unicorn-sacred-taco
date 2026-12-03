@@ -13,23 +13,29 @@ async function bootstrap(): Promise<void> {
   if (!canvas) {
     throw new Error('Canvas #game-canvas not found');
   }
-  const ctx = canvas.getContext('2d');
+
+  // alpha: false unlocks hardware DirectFlip / opaque GPU swapchain in Chromium
+  const ctx = canvas.getContext('2d', { alpha: false });
   if (!ctx) {
     throw new Error('2D context unavailable');
   }
 
-  // Render internal buffer at 2x..3x HiDPI so text & UI borders stay razor-sharp on any monitor scaling
-  const syncCanvasDpi = (): number => {
-    const dpr = Math.max(2, Math.min(3, window.devicePixelRatio || 1));
-    const targetW = Math.round(VIRTUAL_WIDTH * dpr);
-    const targetH = Math.round(VIRTUAL_HEIGHT * dpr);
+  let currentDpr = 1;
+  const updateCanvasDpi = () => {
+    const rect = canvas.getBoundingClientRect();
+    const nativeDpr = window.devicePixelRatio || 1;
+    // Match physical display size cleanly without over-rendering unused pixels
+    const displayW = rect.width > 0 ? rect.width * nativeDpr : VIRTUAL_WIDTH * nativeDpr;
+    currentDpr = Math.max(1, Math.min(2, displayW / VIRTUAL_WIDTH));
+    const targetW = Math.round(VIRTUAL_WIDTH * currentDpr);
+    const targetH = Math.round(VIRTUAL_HEIGHT * currentDpr);
     if (canvas.width !== targetW || canvas.height !== targetH) {
       canvas.width = targetW;
       canvas.height = targetH;
     }
-    return dpr;
   };
-  syncCanvasDpi();
+  updateCanvasDpi();
+  window.addEventListener('resize', updateCanvasDpi);
 
   const save = new SaveManager();
   const audio = new AudioEngine();
@@ -102,8 +108,7 @@ async function bootstrap(): Promise<void> {
       input.endStep();
     },
     (alpha) => {
-      const dpr = syncCanvasDpi();
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.setTransform(currentDpr, 0, 0, currentDpr, 0, 0);
       ctx.imageSmoothingEnabled = false;
       scenes.render(ctx, alpha, loop.telemetry, particles.count);
     }

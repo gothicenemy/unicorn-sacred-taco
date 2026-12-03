@@ -166,9 +166,6 @@ export class MegaBlenderBoss {
 
     const frame = this.stunTimer > 0 ? 2 : this.phase === 3 ? 1 : 0;
     ctx.save();
-    if (this.hurtFlash > 0) {
-      ctx.filter = 'brightness(2.0)';
-    }
 
     // 64x64 pixel sprite rendered at 2x = 128x128
     assets.drawRegion(
@@ -183,6 +180,11 @@ export class MegaBlenderBoss {
       128,
       128
     );
+
+    if (this.hurtFlash > 0) {
+      ctx.fillStyle = 'rgba(255, 241, 232, 0.5)';
+      ctx.fillRect(Math.round(this.x), Math.round(this.y), this.w, this.h);
+    }
 
     if (this.shieldActive) {
       ctx.strokeStyle = '#29adff';

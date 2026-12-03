@@ -81,18 +81,29 @@ export class MenuScene implements Scene {
       ctx.fillRect(sx, sy, 3, 3);
     }
 
-    // Stepped pixel mountains
+    // Batched polygon mountains (2 draw calls instead of 160 fillRects)
     const scroll = this.animTime * 45;
     ctx.fillStyle = '#20243a';
-    for (let x = 0; x < VIRTUAL_WIDTH; x += 16) {
+    ctx.beginPath();
+    ctx.moveTo(0, VIRTUAL_HEIGHT);
+    for (let x = 0; x <= VIRTUAL_WIDTH + 32; x += 32) {
       const h = 180 + Math.floor(Math.sin((x + scroll * 0.4) * 0.006) * 48);
-      ctx.fillRect(x, VIRTUAL_HEIGHT - h, 16, h);
+      ctx.lineTo(x, VIRTUAL_HEIGHT - h);
     }
+    ctx.lineTo(VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
+    ctx.closePath();
+    ctx.fill();
+
     ctx.fillStyle = '#262b44';
-    for (let x = 0; x < VIRTUAL_WIDTH; x += 16) {
+    ctx.beginPath();
+    ctx.moveTo(0, VIRTUAL_HEIGHT);
+    for (let x = 0; x <= VIRTUAL_WIDTH + 32; x += 32) {
       const h = 128 + Math.floor(Math.cos((x + scroll * 0.8) * 0.01) * 28);
-      ctx.fillRect(x, VIRTUAL_HEIGHT - h, 16, h);
+      ctx.lineTo(x, VIRTUAL_HEIGHT - h);
     }
+    ctx.lineTo(VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
+    ctx.closePath();
+    ctx.fill();
 
     // Scrolling tiled ground
     const offset = Math.floor(scroll * 1.8) % 48;

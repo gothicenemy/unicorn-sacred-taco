@@ -58,7 +58,6 @@ export class SceneManager {
     particleCount: number
   ): void {
     ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
     this.current?.render(ctx, alpha);
 
     if (this.fadeAlpha > 0.01) {

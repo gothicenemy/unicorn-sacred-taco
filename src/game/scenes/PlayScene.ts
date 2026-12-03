@@ -538,18 +538,15 @@ export class PlayScene implements Scene {
   }
 
   public render(ctx: CanvasRenderingContext2D): void {
-    const satPct = Math.round(25 + 75 * clamp(this.colorRestore, 0, 1));
     const showHb = this.scenes.showHitboxes;
 
-    ctx.save();
-    ctx.filter = `saturate(${satPct}%)`;
+    // Never use ctx.filter in Canvas2D — it triggers slow CPU software fallback in Chromium!
     this.renderPixelParallax(ctx);
 
     this.camera.begin(ctx);
     this.renderTilemap(ctx, showHb);
     this.renderWorldObjects(ctx);
 
-    // Ice bridges rendered with tiled 16x9 ice sprite from tileset (4,2)
     for (const bridge of this.iceBridges) {
       const count = Math.max(1, Math.round(bridge.rect.w / TILE_SIZE));
       for (let i = 0; i < count; i++) {
@@ -583,7 +580,13 @@ export class PlayScene implements Scene {
     this.player.render(ctx, this.assets, showHb);
     this.particles.render(ctx);
     this.camera.end(ctx);
-    ctx.restore();
+
+    // Lightweight GPU-friendly grey fog overlay before the Sacred Taco Altar restores biome colors
+    if (this.colorRestore < 0.98) {
+      const greyVeilAlpha = (1 - clamp(this.colorRestore, 0, 1)) * 0.42;
+      ctx.fillStyle = `rgba(36, 40, 56, ${greyVeilAlpha.toFixed(3)})`;
+      ctx.fillRect(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
+    }
 
     const nearTruck = this.level.checkpoints.some(
       (t) =>
@@ -632,43 +635,53 @@ export class PlayScene implements Scene {
     ctx.fillStyle = bp.skyBottom;
     ctx.fillRect(0, VIRTUAL_HEIGHT * 0.55, VIRTUAL_WIDTH, VIRTUAL_HEIGHT * 0.45);
 
-    // Pixel stars / cavern motes
     ctx.fillStyle = 'rgba(255, 241, 232, 0.35)';
-    for (let i = 0; i < 30; i++) {
+    ctx.beginPath();
+    for (let i = 0; i < 24; i++) {
       const sx = Math.round(((i * 193 - this.camera.x * 0.1) % VIRTUAL_WIDTH + VIRTUAL_WIDTH) % VIRTUAL_WIDTH);
       const sy = (i * 79) % 340;
-      ctx.fillRect(sx, sy, 3, 3);
+      ctx.rect(sx, sy, 3, 3);
     }
+    ctx.fill();
 
-    // Stepped pixel rainbow band once biome color is restored
     if (this.colorRestore > 0.65 && bp.biomeIndex !== 1) {
       const bands = ['#e43b44', '#ff7700', '#f4b41b', '#38b764', '#29adff', '#9b5de5'];
       ctx.save();
-      ctx.globalAlpha = (this.colorRestore - 0.65) * 0.55;
-      for (let x = 220; x < 980; x += 16) {
-        const arch = Math.round(Math.sin(((x - 220) / 760) * Math.PI) * 180);
-        bands.forEach((col, bi) => {
-          ctx.fillStyle = col;
-          ctx.fillRect(x, 340 - arch + bi * 8, 16, 8);
-        });
-      }
+      ctx.globalAlpha = (this.colorRestore - 0.65) * 0.5;
+      ctx.lineWidth = 9;
+      const rx = Math.round(VIRTUAL_WIDTH * 0.52 - this.camera.x * 0.06);
+      bands.forEach((col, bi) => {
+        ctx.strokeStyle = col;
+        ctx.beginPath();
+        ctx.arc(rx, 460, 360 - bi * 9, Math.PI * 1.08, Math.PI * 1.92);
+        ctx.stroke();
+      });
       ctx.restore();
     }
 
-    // Stepped pixel mountain silhouettes (integer 16px columns)
     ctx.fillStyle = bp.mountainFar;
-    for (let x = 0; x < VIRTUAL_WIDTH; x += 16) {
+    ctx.beginPath();
+    ctx.moveTo(0, VIRTUAL_HEIGHT);
+    for (let x = 0; x <= VIRTUAL_WIDTH + 32; x += 32) {
       const wx = x + this.camera.x * 0.18;
       const h = 210 + Math.floor(Math.sin(wx * 0.0045) * 52);
-      ctx.fillRect(x, VIRTUAL_HEIGHT - h, 16, h);
+      ctx.lineTo(x, VIRTUAL_HEIGHT - h);
     }
+    ctx.lineTo(VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
+    ctx.closePath();
+    ctx.fill();
 
     ctx.fillStyle = bp.mountainNear;
-    for (let x = 0; x < VIRTUAL_WIDTH; x += 16) {
+    ctx.beginPath();
+    ctx.moveTo(0, VIRTUAL_HEIGHT);
+    for (let x = 0; x <= VIRTUAL_WIDTH + 32; x += 32) {
       const wx = x + this.camera.x * 0.36;
       const h = 140 + Math.floor(Math.cos(wx * 0.0085) * 34);
-      ctx.fillRect(x, VIRTUAL_HEIGHT - h, 16, h);
+      ctx.lineTo(x, VIRTUAL_HEIGHT - h);
     }
+    ctx.lineTo(VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
+    ctx.closePath();
+    ctx.fill();
   }
 
   private renderTilemap(ctx: CanvasRenderingContext2D, showHb: boolean): void {

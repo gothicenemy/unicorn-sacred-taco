@@ -214,11 +214,6 @@ export class Enemy {
     const baseCol = this.kind === 'slime' ? 0 : this.kind === 'toaster' ? 2 : 4;
     const animFrame = this.isFrozen ? 0 : Math.floor(this.animTime * 6) % 2;
 
-    ctx.save();
-    if (this.hurtFlash > 0) {
-      ctx.filter = 'brightness(2.2)';
-    }
-
     const drawSize = 54;
     const dx = x + w * 0.5 - drawSize * 0.5;
     const dy = y + h - drawSize + (this.kind === 'slime' ? 12 : 4);
@@ -237,7 +232,11 @@ export class Enemy {
       drawSize,
       this.facing === 1
     );
-    ctx.restore();
+
+    if (this.hurtFlash > 0) {
+      ctx.fillStyle = 'rgba(255, 241, 232, 0.55)';
+      ctx.fillRect(Math.round(x), Math.round(y), w, h);
+    }
 
     if (this.hp < this.maxHp) {
       const ratio = Math.max(0, this.hp / this.maxHp);

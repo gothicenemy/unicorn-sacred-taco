@@ -46,6 +46,10 @@ export class AudioEngine {
 
     osc.connect(gain);
     gain.connect(this.ctx.destination);
+    osc.onended = () => {
+      osc.disconnect();
+      gain.disconnect();
+    };
     osc.start(now);
     osc.stop(now + duration + 0.02);
   }
@@ -181,6 +185,10 @@ export class AudioEngine {
       gain.gain.exponentialRampToValueAtTime(0.0008, now + cfg.tempoMs / 1000);
       osc.connect(gain);
       gain.connect(this.ctx.destination);
+      osc.onended = () => {
+        osc.disconnect();
+        gain.disconnect();
+      };
       osc.start(now);
       osc.stop(now + cfg.tempoMs / 1000 + 0.02);
     }, cfg.tempoMs);
