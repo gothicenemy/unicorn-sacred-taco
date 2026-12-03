@@ -359,7 +359,8 @@ export class PlayScene implements Scene {
       const bossShots = this.level.boss.update(dt, this.player.centerX, this.player.centerY);
       this.projectiles.push(...bossShots);
 
-      if (rectsOverlap(this.player.body, this.level.boss.rect)) {
+      const bossContact = this.level.boss.contactHurtbox;
+      if (bossContact && rectsOverlap(this.player.body, bossContact)) {
         const dir = this.player.centerX < this.level.boss.centerX ? -1 : 1;
         if (this.player.takeDamage(1, dir, this.audio, this.particles)) {
           this.camera.shake(8, 0.22);

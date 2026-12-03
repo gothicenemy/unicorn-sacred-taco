@@ -186,7 +186,7 @@ export class UnicornPlayer {
       this.body.vx = lerp(this.body.vx, targetVx, 1 - Math.exp(-accel * dt));
     }
 
-    const jumpPower = this.tacoSystem.activeElement === 'cheese' ? 635 : 595;
+    const jumpPower = this.tacoSystem.activeElement === 'cheese' ? 670 : 630;
     if (tryConsumeJump(this.body, jumpPower)) {
       this.airJumpsLeft = 1;
       audio.playJump(false);
@@ -216,8 +216,8 @@ export class UnicornPlayer {
 
     if (this.attackTimer > 0) {
       const fiestaMult = this.tacoSystem.fiestaActive ? 1.6 : 1.0;
-      const dmg = Math.round(22 * this.hornPowerMultiplier * fiestaMult);
-      const reach = 44;
+      const dmg = Math.round(24 * this.hornPowerMultiplier * fiestaMult);
+      const reach = 52;
       const hb: Rect = {
         x: this.facing === 1 ? this.body.x + this.body.w - 2 : this.body.x - reach + 2,
         y: this.body.y + 4,
