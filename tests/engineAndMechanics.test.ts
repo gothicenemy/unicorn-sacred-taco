@@ -10,12 +10,9 @@ import {
 } from '../src/engine/Physics';
 import { SaveManager } from '../src/engine/SaveManager';
 import { TilemapData } from '../src/engine/Types';
-import {
-  Enemy,
-  IceBridge,
-  Projectile,
-  updateProjectiles,
-} from '../src/game/entities/EnemiesAndObjects';
+import { Enemy, IceBridge, Projectile, updateProjectiles } from '../src/game/entities/EnemiesAndObjects';
+import { InputManager } from '../src/engine/InputManager';
+import { UnicornPlayer } from '../src/game/entities/UnicornPlayer';
 import { MegaBlenderBoss } from '../src/game/entities/MegaBlenderBoss';
 import { LEVEL_BLUEPRINTS, buildLevel } from '../src/game/levels/LevelsData';
 import { TacoElementSystem } from '../src/game/mechanics/TacoMechanics';
@@ -176,6 +173,69 @@ describe('Етап 4: Ігрові механіки — Стихійні Так�
     const broken = boss.takeDamage(40, true, audio, particles);
     expect(broken).toBe('damaged');
     expect(boss.shieldActive).toBe(false);
+  });
+
+  it('дозволяє зістрибнути з односторонньої платформи (Tile 2) натисканням вниз (S / ↓)', () => {
+    const map = createFlatTilemap();
+    map.tiles[4][2] = 2; // Дерев'яна платформа на рядку 4 (y = 192)
+    const player = new UnicornPlayer(2 * 48 + 4, 4 * 48 - 44, new TacoElementSystem(['rainbow']));
+    const fakeInput = {
+      wasPressed: (c: string) => c === 'KeyS',
+      isDown: (c: string) => c === 'KeyS',
+      isCrouchDown: true,
+      dropDownPressed: true,
+      jumpPressed: false,
+      jumpHeld: false,
+      moveAxisX: 0,
+      attackPressed: false,
+      tacoSkillPressed: false,
+      fiestaPressed: false,
+    } as unknown as InputManager;
+
+    // Приземляємо гравця на платформу
+    player.body.grounded = true;
+    player.update(1 / 60, fakeInput, map, false, [], new AudioEngine(), new ParticleSystem());
+
+    expect(player.body.dropThroughTimer).toBeGreaterThan(0);
+    expect(player.body.y + player.body.h).toBeGreaterThan(4 * 48);
+  });
+
+  it('випускає снаряд Кріо-Гуакамоле точно за вектором курсора миші', () => {
+    const map = createFlatTilemap();
+    const tacoSys = new TacoElementSystem(['rainbow', 'guac']);
+    tacoSys.selectElement('guac');
+    const player = new UnicornPlayer(100, 100, tacoSys);
+
+    const fakeInput = {
+      wasPressed: () => false,
+      isDown: () => false,
+      isCrouchDown: false,
+      dropDownPressed: false,
+      jumpPressed: false,
+      jumpHeld: false,
+      moveAxisX: 0,
+      attackPressed: false,
+      tacoSkillPressed: true,
+      fiestaPressed: false,
+    } as unknown as InputManager;
+
+    // Цілимося курсором по діагоналі вправо-вниз від героя
+    const target = { x: player.centerX + 300, y: player.centerY - 6 + 400 };
+    const events = player.update(
+      1 / 60,
+      fakeInput,
+      map,
+      false,
+      [],
+      new AudioEngine(),
+      new ParticleSystem(),
+      target
+    );
+
+    expect(events.spawnCryoOrb).toBeDefined();
+    // Пропорція 3:4:5 -> vx = 520 * 0.6 = 312, vy = 520 * 0.8 = 416
+    expect(events.spawnCryoOrb!.vx).toBeCloseTo(312, 0);
+    expect(events.spawnCryoOrb!.vy).toBeCloseTo(416, 0);
   });
 });
 

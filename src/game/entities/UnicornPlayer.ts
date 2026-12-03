@@ -10,11 +10,11 @@ import {
   stepPhysicsBody,
   tryConsumeJump,
 } from '../../engine/Physics';
-import { Rect, TilemapData } from '../../engine/Types';
+import { Rect, TilemapData, Vec2 } from '../../engine/Types';
 import { TACO_SPECS, TacoElementSystem } from '../mechanics/TacoMechanics';
 
 export interface PlayerSkillEvents {
-  spawnCryoOrb?: { x: number; y: number; dirX: number };
+  spawnCryoOrb?: { x: number; y: number; vx: number; vy: number };
   triggerCheeseShock?: { x: number; y: number; radius: number; damage: number };
   triggerRainbowPulse?: { x: number; y: number; radius: number; damage: number };
   chiliDashActive?: Rect;
@@ -111,7 +111,8 @@ export class UnicornPlayer {
     gatesOpen: boolean,
     dynamicSolids: Rect[],
     audio: AudioEngine,
-    particles: ParticleSystem
+    particles: ParticleSystem,
+    worldMouse?: Vec2
   ): PlayerSkillEvents {
     const events: PlayerSkillEvents = {};
     this.lastActiveAttackRect = null;
@@ -144,10 +145,17 @@ export class UnicornPlayer {
 
     this.body.gravityScale = this.tacoSystem.activeElement === 'cheese' ? 0.78 : 1.0;
 
-    if (input.isCrouchDown && input.jumpPressed && this.body.grounded) {
-      this.body.dropThroughTimer = 0.22;
+    const wantDropDown =
+      this.body.grounded &&
+      (input.dropDownPressed || input.isCrouchDown) &&
+      this.isStandingOnOneWay(tilemap);
+
+    if (wantDropDown) {
+      this.body.dropThroughTimer = 0.25;
       this.body.grounded = false;
-      this.body.y += 2;
+      this.body.coyoteTimer = 0;
+      this.body.y += 3;
+      this.body.vy = Math.max(this.body.vy, 95);
     } else if (input.jumpPressed) {
       this.body.jumpBufferTimer = JUMP_BUFFER_TIME;
     }
@@ -231,12 +239,22 @@ export class UnicornPlayer {
         audio.playChiliDash();
         particles.emitChiliFire(this.centerX, this.centerY, this.facing, 14);
       } else if (el === 'guac') {
+        const originX = this.centerX;
+        const originY = this.centerY - 6;
+        const rawDx = worldMouse ? worldMouse.x - originX : this.facing;
+        const rawDy = worldMouse ? worldMouse.y - originY : 0;
+        const dist = Math.hypot(rawDx, rawDy);
+        const ux = dist > 1 ? rawDx / dist : this.facing;
+        const uy = dist > 1 ? rawDy / dist : 0;
+        this.facing = ux >= 0 ? 1 : -1;
+
         audio.playCryoShot();
-        particles.emitCryoFrost(this.centerX + this.facing * 20, this.centerY - 4, 6);
+        particles.emitCryoFrost(originX + ux * 20, originY + uy * 20, 6);
         events.spawnCryoOrb = {
-          x: this.centerX + this.facing * 20,
-          y: this.centerY - 4,
-          dirX: this.facing,
+          x: originX + ux * 20,
+          y: originY + uy * 20,
+          vx: ux * 520,
+          vy: uy * 520,
         };
       } else if (el === 'cheese') {
         this.body.vy = -515;
@@ -300,6 +318,21 @@ export class UnicornPlayer {
     }
 
     return events;
+  }
+
+  private isStandingOnOneWay(tilemap: TilemapData): boolean {
+    const ts = tilemap.tileSize;
+    const footRow = Math.floor((this.body.y + this.body.h + 2) / ts);
+    if (footRow < 0 || footRow >= tilemap.rows) return false;
+    const minCol = clamp(Math.floor((this.body.x + 2) / ts), 0, tilemap.cols - 1);
+    const maxCol = clamp(Math.floor((this.body.x + this.body.w - 2) / ts), 0, tilemap.cols - 1);
+    let hasOneWay = false;
+    for (let c = minCol; c <= maxCol; c++) {
+      const t = tilemap.tiles[footRow]?.[c] ?? 0;
+      if (t === 1 || t === 4 || t === 6 || t === 7) return false;
+      if (t === 2) hasOneWay = true;
+    }
+    return hasOneWay;
   }
 
   private breakAdjacentCrates(tilemap: TilemapData, particles: ParticleSystem): void {

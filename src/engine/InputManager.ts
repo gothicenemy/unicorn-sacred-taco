@@ -114,6 +114,10 @@ export class InputManager {
     return this.isDown('KeyS') || this.isDown('ArrowDown');
   }
 
+  public get dropDownPressed(): boolean {
+    return this.wasPressed('KeyS') || this.wasPressed('ArrowDown');
+  }
+
   public get jumpPressed(): boolean {
     return this.wasPressed('Space') || this.wasPressed('KeyW') || this.wasPressed('ArrowUp');
   }

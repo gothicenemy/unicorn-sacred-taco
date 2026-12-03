@@ -196,6 +196,11 @@ export class PlayScene implements Scene {
       ...this.level.enemies.filter((e) => e.isFrozen).map((e) => e.frozenPlatformRect),
     ];
 
+    const worldMouse: Vec2 = {
+      x: this.input.mouseX + this.camera.x,
+      y: this.input.mouseY + this.camera.y,
+    };
+
     const events = this.player.update(
       dt,
       this.input,
@@ -203,19 +208,20 @@ export class PlayScene implements Scene {
       this.gatesOpen,
       dynamicSolids,
       this.audio,
-      this.particles
+      this.particles,
+      worldMouse
     );
 
     if (events.spawnCryoOrb) {
       this.projectiles.push({
         x: events.spawnCryoOrb.x,
         y: events.spawnCryoOrb.y,
-        vx: events.spawnCryoOrb.dirX * 480,
-        vy: 16,
+        vx: events.spawnCryoOrb.vx,
+        vy: events.spawnCryoOrb.vy,
         radius: 10,
         fromPlayer: true,
         kind: 'cryo',
-        life: 1.55,
+        life: 1.65,
         damage: Math.round(18 * this.player.hornPowerMultiplier),
       });
     }
@@ -625,7 +631,21 @@ export class PlayScene implements Scene {
       this.renderPauseOverlay(ctx);
     } else if (this.victoryState !== 'none') {
       this.renderVictoryOverlay(ctx);
+    } else if (this.player.tacoSystem.activeElement === 'guac') {
+      this.renderCryoReticle(ctx);
     }
+  }
+
+  private renderCryoReticle(ctx: CanvasRenderingContext2D): void {
+    const mx = Math.round(this.input.mouseX);
+    const my = Math.round(this.input.mouseY);
+    ctx.save();
+    ctx.strokeStyle = '#29adff';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(mx - 8, my - 8, 16, 16);
+    ctx.fillStyle = '#c2f3ff';
+    ctx.fillRect(mx - 2, my - 2, 4, 4);
+    ctx.restore();
   }
 
   private renderPixelParallax(ctx: CanvasRenderingContext2D): void {
