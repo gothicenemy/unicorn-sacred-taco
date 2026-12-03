@@ -694,10 +694,10 @@ export class PlayScene implements Scene {
     const biomePairCol = this.level.blueprint.biomeIndex * 2;
     const animStep = Math.floor(this.worldTime * 4) % 2;
 
-    // Background pixel props
+    // Background pixel props (y + 3 embeds base cleanly into top grass blades)
     for (const p of this.level.props) {
       if (p.x >= (minCol - 1) * ts && p.x <= (maxCol + 1) * ts) {
-        this.assets.drawRegion(ctx, 'tileset', p.propCol * 16, 32, 16, 16, p.x, p.y, ts, ts);
+        this.assets.drawRegion(ctx, 'tileset', p.propCol * 16, 32, 16, 16, p.x, p.y + 3, ts, ts);
       }
     }
 

@@ -334,11 +334,11 @@ export class UnicornPlayer {
       frameCol = Math.floor(this.animTime * 3) % 2;
     }
 
-    // 24x24 pixel sprite rendered at 2.5x = 60x60 aligned to feet
+    // 24x24 pixel sprite rendered at 2.5x = 60x60; rows 22-23 are empty (5px), +6 plants hooves cleanly on grass
     const drawW = 60;
     const drawH = 60;
     const dx = this.centerX - drawW * 0.5;
-    const dy = this.body.y + this.body.h - drawH + 8;
+    const dy = this.body.y + this.body.h - drawH + 6;
 
     if (this.tacoSystem.fiestaActive) {
       ctx.strokeStyle = '#f4b41b';

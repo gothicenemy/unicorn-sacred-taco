@@ -113,9 +113,9 @@ export class MenuScene implements Scene {
       this.assets.drawRegion(ctx, 'tileset', 0, 0, 16, 16, dx, VIRTUAL_HEIGHT - 96, 48, 48);
       this.assets.drawRegion(ctx, 'tileset', 16, 0, 16, 16, dx, VIRTUAL_HEIGHT - 48, 48, 48);
       if ((worldCol * 13 + 5) % 9 === 0) {
-        this.assets.drawRegion(ctx, 'tileset', 16, 32, 16, 16, dx, VIRTUAL_HEIGHT - 144, 48, 48);
+        this.assets.drawRegion(ctx, 'tileset', 16, 32, 16, 16, dx, VIRTUAL_HEIGHT - 141, 48, 48);
       } else if ((worldCol * 7 + 3) % 8 === 0) {
-        this.assets.drawRegion(ctx, 'tileset', 0, 32, 16, 16, dx, VIRTUAL_HEIGHT - 144, 48, 48);
+        this.assets.drawRegion(ctx, 'tileset', 0, 32, 16, 16, dx, VIRTUAL_HEIGHT - 141, 48, 48);
       }
     }
 

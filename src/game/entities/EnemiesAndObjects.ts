@@ -216,7 +216,7 @@ export class Enemy {
 
     const drawSize = 54;
     const dx = x + w * 0.5 - drawSize * 0.5;
-    const dy = y + h - drawSize + (this.kind === 'slime' ? 12 : 4);
+    const dy = y + h - drawSize + (this.kind === 'slime' ? 16 : 2);
 
     // Base sprite faces left (-1), so flip when facing === 1
     assets.drawRegion(
