@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { AssetLoader } from '../src/engine/AssetLoader';
 import { AudioEngine } from '../src/engine/AudioEngine';
+import { InputManager } from '../src/engine/InputManager';
 import { ParticleSystem } from '../src/engine/ParticleSystem';
+import { SceneManager } from '../src/engine/SceneManager';
 import {
   JUMP_BUFFER_TIME,
   PhysicsBody,
@@ -11,8 +14,8 @@ import {
 import { SaveManager } from '../src/engine/SaveManager';
 import { TilemapData } from '../src/engine/Types';
 import { Enemy, IceBridge, Projectile, updateProjectiles } from '../src/game/entities/EnemiesAndObjects';
-import { InputManager } from '../src/engine/InputManager';
 import { UnicornPlayer } from '../src/game/entities/UnicornPlayer';
+import { PlayScene } from '../src/game/scenes/PlayScene';
 import { MegaBlenderBoss } from '../src/game/entities/MegaBlenderBoss';
 import { LEVEL_BLUEPRINTS, buildLevel } from '../src/game/levels/LevelsData';
 import { TacoElementSystem } from '../src/game/mechanics/TacoMechanics';
@@ -267,5 +270,96 @@ describe('Етап 3: Контент рівнів та Збереження пр
     expect(bought).toBe(true);
     expect(save.data.upgrades.maxHpBonus).toBe(1);
     expect(save.data.goldenTacos).toBe(2);
+  });
+
+  it('коректно завершує гру після перемоги над Мега-Блендером без зависання та виходить у меню', () => {
+    const save = new SaveManager();
+    save.resetProgress();
+    save.data.unlockedLevel = 4;
+    save.data.unlockedElements = ['rainbow', 'chili', 'guac', 'cheese'];
+
+    let pressedEnter = false;
+    let attackNow = false;
+    const fakeInput = {
+      mouseX: 640,
+      mouseY: 360,
+      mouseLeftClicked: false,
+      wasPressed: (c: string) => (c === 'Enter' || c === 'Space' ? pressedEnter : false),
+      isDown: () => false,
+      isCrouchDown: false,
+      dropDownPressed: false,
+      jumpPressed: false,
+      jumpHeld: false,
+      moveAxisX: 0,
+      get attackPressed() {
+        return attackNow;
+      },
+      tacoSkillPressed: false,
+      fiestaPressed: false,
+      interactPressed: false,
+      pausePressed: false,
+    } as unknown as InputManager;
+
+    let exitedToMenu = false;
+    const play = new PlayScene(
+      4,
+      fakeInput,
+      new AudioEngine(),
+      save,
+      new AssetLoader(),
+      new ParticleSystem(),
+      new SceneManager(),
+      () => {
+        exitedToMenu = true;
+      },
+      () => {}
+    );
+
+    // Пропускаємо стартовий діалог (2 репліки по 2 кліки Enter)
+    for (let i = 0; i < 6; i++) {
+      pressedEnter = true;
+      play.update(1 / 60);
+      pressedEnter = false;
+      play.update(0.1);
+    }
+
+    // Доводимо боса до останнього удару і наносимо фінальний удар рогом впритул
+    const internal = play as unknown as {
+      level: { boss: MegaBlenderBoss };
+      player: UnicornPlayer;
+      victoryState: string;
+    };
+    internal.level.boss.shieldActive = false;
+    internal.level.boss.hp = 10;
+    internal.player.body.x = internal.level.boss.x - 20;
+    internal.player.body.y = internal.level.boss.y + 20;
+    internal.player.facing = 1;
+
+    attackNow = true;
+    play.update(1 / 60);
+    attackNow = false;
+
+    expect(internal.level.boss.alive).toBe(false);
+    expect(save.data.gameCompleted).toBe(true);
+
+    // Прокручуємо 0.8с святкової паузи перед фінальним діалогом
+    for (let i = 0; i < 60; i++) {
+      play.update(1 / 60);
+    }
+
+    // Проходимо 2 фінальні репліки діалогу перемоги
+    for (let i = 0; i < 6; i++) {
+      pressedEnter = true;
+      play.update(1 / 60);
+      pressedEnter = false;
+      play.update(0.1);
+    }
+
+    expect(internal.victoryState).toBe('gameWon');
+
+    // Натискаємо Enter на екрані перемоги для виходу у Головне меню
+    pressedEnter = true;
+    play.update(1 / 60);
+    expect(exitedToMenu).toBe(true);
   });
 });

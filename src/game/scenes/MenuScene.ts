@@ -33,6 +33,85 @@ export class MenuScene implements Scene {
     this.audio.setMusicMood('menu');
   }
 
+  private getMainActions(): { label: string; accent: string; action: () => void }[] {
+    const continueLvl = this.save.data.unlockedLevel;
+    return [
+      {
+        label: continueLvl > 1 ? `Продовжити (Рівень ${continueLvl})` : 'Почати гру',
+        accent: '#38b764',
+        action: () => this.onStartLevel(continueLvl),
+      },
+      {
+        label: 'Вибір рівня',
+        accent: '#29adff',
+        action: () => (this.tab = 'levels'),
+      },
+      {
+        label: 'Такопедія (Довідник)',
+        accent: '#f4b41b',
+        action: () => (this.tab = 'tacopedia'),
+      },
+      {
+        label: 'Налаштування',
+        accent: '#e43b44',
+        action: () => (this.tab = 'settings'),
+      },
+    ];
+  }
+
+  private getSettingsActions(): { label: string; action: () => void }[] {
+    const s = this.save.data.settings;
+    return [
+      {
+        label: `Гучність звуків (SFX): ${Math.round(s.sfxVolume * 100)}%`,
+        action: () => {
+          s.sfxVolume = Number(((s.sfxVolume + 0.25) % 1.25).toFixed(2));
+          if (s.sfxVolume > 1) s.sfxVolume = 0;
+          this.audio.sfxVolume = s.sfxVolume;
+          this.save.save();
+          this.audio.playTacoCollect();
+        },
+      },
+      {
+        label: `Гучність музики: ${Math.round(s.musicVolume * 100)}%`,
+        action: () => {
+          s.musicVolume = Number(((s.musicVolume + 0.2) % 1.0).toFixed(2));
+          this.audio.musicVolume = s.musicVolume;
+          this.save.save();
+        },
+      },
+      {
+        label: `Трясіння камери: ${s.screenShake ? 'УВІМК' : 'ВИМК'}`,
+        action: () => {
+          s.screenShake = !s.screenShake;
+          this.save.save();
+        },
+      },
+      {
+        label: `Відображення хітбоксів [F2]: ${this.scenes.showHitboxes ? 'УВІМК' : 'ВИМК'}`,
+        action: () => {
+          this.scenes.showHitboxes = !this.scenes.showHitboxes;
+        },
+      },
+      {
+        label: `Оверлей FPS та фізики [F3]: ${this.scenes.showProfiler ? 'УВІМК' : 'ВИМК'}`,
+        action: () => {
+          this.scenes.showProfiler = !this.scenes.showProfiler;
+          s.showProfiler = this.scenes.showProfiler;
+          this.save.save();
+        },
+      },
+      {
+        label: 'Скинути збережений прогрес',
+        action: () => {
+          this.save.resetProgress();
+          this.audio.playHurt();
+        },
+      },
+    ];
+  }
+
+  // All input handled deterministically in update() before input.endStep()!
   public update(dt: number): void {
     this.animTime += dt;
     this.particles.update(dt);
@@ -40,16 +119,82 @@ export class MenuScene implements Scene {
     if (this.input.pausePressed && this.tab !== 'main') {
       this.tab = 'main';
       this.selectedIndex = 0;
+      return;
     }
 
+    const mouseMoved =
+      Math.abs(this.input.mouseX - this.prevMouseX) > 1 ||
+      Math.abs(this.input.mouseY - this.prevMouseY) > 1;
+    this.prevMouseX = this.input.mouseX;
+    this.prevMouseY = this.input.mouseY;
+
     if (this.tab === 'main') {
+      const items = this.getMainActions();
       if (this.input.wasPressed('ArrowDown') || this.input.wasPressed('KeyS')) {
-        this.selectedIndex = (this.selectedIndex + 1) % 4;
+        this.selectedIndex = (this.selectedIndex + 1) % items.length;
         this.audio.playSwitchElement(0);
       }
       if (this.input.wasPressed('ArrowUp') || this.input.wasPressed('KeyW')) {
-        this.selectedIndex = (this.selectedIndex + 3) % 4;
+        this.selectedIndex = (this.selectedIndex + items.length - 1) % items.length;
         this.audio.playSwitchElement(0);
+      }
+
+      items.forEach((item, idx) => {
+        const rect: Rect = { x: 72, y: 266 + idx * 62, w: 380, h: 50 };
+        const hovered = pointInRect(this.input.mouseX, this.input.mouseY, rect);
+        if (hovered && mouseMoved) {
+          this.selectedIndex = idx;
+        }
+        if (hovered && this.input.mouseLeftClicked) {
+          this.selectedIndex = idx;
+          this.audio.playTacoCollect();
+          item.action();
+        }
+      });
+
+      if (this.input.wasPressed('Enter') || this.input.wasPressed('Space')) {
+        this.audio.playTacoCollect();
+        items[this.selectedIndex]?.action();
+      }
+    } else if (this.tab === 'levels') {
+      if (this.input.mouseLeftClicked) {
+        LEVEL_BLUEPRINTS.forEach((lvl, idx) => {
+          const col = idx % 2;
+          const row = Math.floor(idx / 2);
+          const cardX = 96 + col * 552;
+          const cardY = 122 + row * 212;
+          const playBtn: Rect = { x: cardX + 22, y: cardY + 130, w: 210, h: 42 };
+          const unlocked = lvl.id <= this.save.data.unlockedLevel;
+          if (unlocked && pointInRect(this.input.mouseX, this.input.mouseY, playBtn)) {
+            this.audio.playTacoCollect();
+            this.onStartLevel(lvl.id);
+          }
+        });
+
+        const backBtn: Rect = { x: VIRTUAL_WIDTH * 0.5 - 120, y: VIRTUAL_HEIGHT - 106, w: 240, h: 44 };
+        if (pointInRect(this.input.mouseX, this.input.mouseY, backBtn)) {
+          this.tab = 'main';
+        }
+      }
+    } else if (this.tab === 'tacopedia') {
+      const backBtn: Rect = { x: VIRTUAL_WIDTH * 0.5 - 120, y: VIRTUAL_HEIGHT - 94, w: 240, h: 44 };
+      if (this.input.mouseLeftClicked && pointInRect(this.input.mouseX, this.input.mouseY, backBtn)) {
+        this.tab = 'main';
+      }
+    } else if (this.tab === 'settings') {
+      if (this.input.mouseLeftClicked) {
+        const rows = this.getSettingsActions();
+        rows.forEach((r, idx) => {
+          const btn: Rect = { x: 350, y: 158 + idx * 58, w: 580, h: 46 };
+          if (pointInRect(this.input.mouseX, this.input.mouseY, btn)) {
+            r.action();
+          }
+        });
+
+        const backBtn: Rect = { x: VIRTUAL_WIDTH * 0.5 - 120, y: 572, w: 240, h: 46 };
+        if (pointInRect(this.input.mouseX, this.input.mouseY, backBtn)) {
+          this.tab = 'main';
+        }
       }
     }
   }
@@ -68,12 +213,10 @@ export class MenuScene implements Scene {
     }
   }
 
-  // Live scrolling 16-bit pixel-art scene in menu background (no static AI JPG!)
   private renderLivePixelDiorama(ctx: CanvasRenderingContext2D): void {
     ctx.fillStyle = '#181425';
     ctx.fillRect(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
 
-    // Pixel stars
     ctx.fillStyle = '#5a6988';
     for (let i = 0; i < 32; i++) {
       const sx = Math.round(((i * 173 - this.animTime * 12) % VIRTUAL_WIDTH + VIRTUAL_WIDTH) % VIRTUAL_WIDTH);
@@ -81,7 +224,6 @@ export class MenuScene implements Scene {
       ctx.fillRect(sx, sy, 3, 3);
     }
 
-    // Batched polygon mountains (2 draw calls instead of 160 fillRects)
     const scroll = this.animTime * 45;
     ctx.fillStyle = '#20243a';
     ctx.beginPath();
@@ -105,7 +247,6 @@ export class MenuScene implements Scene {
     ctx.closePath();
     ctx.fill();
 
-    // Scrolling tiled ground
     const offset = Math.floor(scroll * 1.8) % 48;
     for (let c = -1; c <= Math.ceil(VIRTUAL_WIDTH / 48) + 1; c++) {
       const dx = c * 48 - offset;
@@ -119,7 +260,6 @@ export class MenuScene implements Scene {
       }
     }
 
-    // Running pixel unicorn on right side of menu
     const runFrame = 2 + (Math.floor(this.animTime * 10) % 2);
     this.assets.drawRegion(
       ctx,
@@ -134,7 +274,6 @@ export class MenuScene implements Scene {
       72
     );
 
-    // Floating pixel tacos ahead of unicorn
     for (let i = 0; i < 3; i++) {
       const bob = Math.round(Math.sin(this.animTime * 4 + i) * 6);
       this.assets.drawRegion(
@@ -155,7 +294,6 @@ export class MenuScene implements Scene {
   private renderMainTab(ctx: CanvasRenderingContext2D): void {
     ctx.save();
 
-    // Title block
     ctx.fillStyle = '#0d0a14';
     ctx.font = '800 50px "Tektur", sans-serif';
     ctx.fillText('ЄДИНОРІГ ТА', 76, 134);
@@ -170,54 +308,12 @@ export class MenuScene implements Scene {
     ctx.font = '500 16px "Rubik", sans-serif';
     ctx.fillText('2D екшен-платформер про стихійні рецепти Веселкової Долини', 74, 226);
 
-    const continueLvl = this.save.data.unlockedLevel;
-    const items: { label: string; accent: string; action: () => void }[] = [
-      {
-        label: continueLvl > 1 ? `Продовжити (Рівень ${continueLvl})` : 'Почати гру',
-        accent: '#38b764',
-        action: () => this.onStartLevel(continueLvl),
-      },
-      {
-        label: 'Вибір рівня',
-        accent: '#29adff',
-        action: () => (this.tab = 'levels'),
-      },
-      {
-        label: 'Такопедія (Довідник)',
-        accent: '#f4b41b',
-        action: () => (this.tab = 'tacopedia'),
-      },
-      {
-        label: 'Налаштування',
-        accent: '#e43b44',
-        action: () => (this.tab = 'settings'),
-      },
-    ];
-
-    const mouseMoved =
-      Math.abs(this.input.mouseX - this.prevMouseX) > 1 ||
-      Math.abs(this.input.mouseY - this.prevMouseY) > 1;
-    this.prevMouseX = this.input.mouseX;
-    this.prevMouseY = this.input.mouseY;
-
+    const items = this.getMainActions();
     items.forEach((item, idx) => {
       const rect: Rect = { x: 72, y: 266 + idx * 62, w: 380, h: 50 };
-      const hovered = pointInRect(this.input.mouseX, this.input.mouseY, rect);
-      if (hovered && mouseMoved) this.selectedIndex = idx;
-
       drawPixelButton(ctx, rect, item.label, this.selectedIndex === idx, item.accent);
-
-      const enterPressed =
-        this.selectedIndex === idx &&
-        (this.input.wasPressed('Enter') || this.input.wasPressed('Space'));
-
-      if ((hovered && this.input.mouseLeftClicked) || enterPressed) {
-        this.audio.playTacoCollect();
-        item.action();
-      }
     });
 
-    // Save stats panel
     drawPixelPanel(ctx, 740, 64, 468, 128, 'rgba(24, 20, 37, 0.92)', '#0d0a14', '#3a4466');
     ctx.fillStyle = '#f4b41b';
     ctx.font = '700 16px "Tektur", sans-serif';
@@ -284,19 +380,11 @@ export class MenuScene implements Scene {
       const playBtn: Rect = { x: card.x + 22, y: card.y + 130, w: 210, h: 42 };
       const hov = pointInRect(this.input.mouseX, this.input.mouseY, playBtn);
       drawPixelButton(ctx, playBtn, unlocked ? 'Запустити' : 'Закрито', hov, '#38b764', !unlocked);
-
-      if (hov && this.input.mouseLeftClicked && unlocked) {
-        this.audio.playTacoCollect();
-        this.onStartLevel(lvl.id);
-      }
     });
 
     const backBtn: Rect = { x: VIRTUAL_WIDTH * 0.5 - 120, y: VIRTUAL_HEIGHT - 106, w: 240, h: 44 };
     const backHov = pointInRect(this.input.mouseX, this.input.mouseY, backBtn);
     drawPixelButton(ctx, backBtn, 'Назад [Esc]', backHov, '#e43b44');
-    if (backHov && this.input.mouseLeftClicked) {
-      this.tab = 'main';
-    }
 
     ctx.restore();
   }
@@ -316,7 +404,6 @@ export class MenuScene implements Scene {
       const cy = 100;
 
       drawPixelPanel(ctx, cx, cy, 274, 254, '#201b30', '#0d0a14', spec.primaryColor);
-      // Exact 3x integer scale (16 -> 48)
       this.assets.drawRegion(ctx, 'icons', spec.iconCol * 16, 0, 16, 16, cx + 113, cy + 14, 48, 48);
 
       ctx.fillStyle = spec.primaryColor;
@@ -348,7 +435,6 @@ export class MenuScene implements Scene {
       const bx = 68 + i * 386;
       const by = 372;
       drawPixelPanel(ctx, bx, by, 368, 124, '#1c182b', '#0d0a14', '#3a4466');
-      // Exact 3x integer scale (32 -> 96)
       this.assets.drawRegion(ctx, 'portraits', c.id * 32, 0, 32, 32, bx + 14, by + 14, 96, 96);
 
       ctx.fillStyle = '#f4b41b';
@@ -364,9 +450,6 @@ export class MenuScene implements Scene {
     const backBtn: Rect = { x: VIRTUAL_WIDTH * 0.5 - 120, y: VIRTUAL_HEIGHT - 94, w: 240, h: 44 };
     const backHov = pointInRect(this.input.mouseX, this.input.mouseY, backBtn);
     drawPixelButton(ctx, backBtn, 'Назад [Esc]', backHov, '#e43b44');
-    if (backHov && this.input.mouseLeftClicked) {
-      this.tab = 'main';
-    }
 
     ctx.restore();
   }
@@ -380,71 +463,16 @@ export class MenuScene implements Scene {
     ctx.textAlign = 'center';
     ctx.fillText('НАЛАШТУВАННЯ', VIRTUAL_WIDTH * 0.5, 124);
 
-    const s = this.save.data.settings;
-    const rows: { label: string; action: () => void }[] = [
-      {
-        label: `Гучність звуків (SFX): ${Math.round(s.sfxVolume * 100)}%`,
-        action: () => {
-          s.sfxVolume = Number(((s.sfxVolume + 0.25) % 1.25).toFixed(2));
-          if (s.sfxVolume > 1) s.sfxVolume = 0;
-          this.audio.sfxVolume = s.sfxVolume;
-          this.save.save();
-          this.audio.playTacoCollect();
-        },
-      },
-      {
-        label: `Гучність музики: ${Math.round(s.musicVolume * 100)}%`,
-        action: () => {
-          s.musicVolume = Number(((s.musicVolume + 0.2) % 1.0).toFixed(2));
-          this.audio.musicVolume = s.musicVolume;
-          this.save.save();
-        },
-      },
-      {
-        label: `Трясіння камери: ${s.screenShake ? 'УВІМК' : 'ВИМК'}`,
-        action: () => {
-          s.screenShake = !s.screenShake;
-          this.save.save();
-        },
-      },
-      {
-        label: `Відображення хітбоксів [F2]: ${this.scenes.showHitboxes ? 'УВІМК' : 'ВИМК'}`,
-        action: () => {
-          this.scenes.showHitboxes = !this.scenes.showHitboxes;
-        },
-      },
-      {
-        label: `Оверлей FPS та фізики [F3]: ${this.scenes.showProfiler ? 'УВІМК' : 'ВИМК'}`,
-        action: () => {
-          this.scenes.showProfiler = !this.scenes.showProfiler;
-          s.showProfiler = this.scenes.showProfiler;
-          this.save.save();
-        },
-      },
-      {
-        label: 'Скинути збережений прогрес',
-        action: () => {
-          this.save.resetProgress();
-          this.audio.playHurt();
-        },
-      },
-    ];
-
+    const rows = this.getSettingsActions();
     rows.forEach((r, idx) => {
       const btn: Rect = { x: 350, y: 158 + idx * 58, w: 580, h: 46 };
       const hov = pointInRect(this.input.mouseX, this.input.mouseY, btn);
       drawPixelButton(ctx, btn, r.label, hov, idx === 5 ? '#e43b44' : '#29adff');
-      if (hov && this.input.mouseLeftClicked) {
-        r.action();
-      }
     });
 
     const backBtn: Rect = { x: VIRTUAL_WIDTH * 0.5 - 120, y: 572, w: 240, h: 46 };
     const backHov = pointInRect(this.input.mouseX, this.input.mouseY, backBtn);
     drawPixelButton(ctx, backBtn, 'Назад [Esc]', backHov, '#38b764');
-    if (backHov && this.input.mouseLeftClicked) {
-      this.tab = 'main';
-    }
 
     ctx.restore();
   }

@@ -249,13 +249,53 @@ export function renderDialogueBox(
   ctx.restore();
 }
 
-export function renderAndHandleUpgradeModal(
-  ctx: CanvasRenderingContext2D,
-  assets: AssetLoader,
+export const UPGRADE_KEYS: (keyof UpgradeState)[] = [
+  'maxHpBonus',
+  'hornPowerBonus',
+  'fiestaDurationBonus',
+];
+
+export function handleUpgradeModalInput(
   input: InputManager,
   save: SaveManager,
   onUpgradeBought: () => void,
   onClose: () => void
+): void {
+  const mw = 660;
+  const mh = 430;
+  const mx = Math.round((VIRTUAL_WIDTH - mw) * 0.5);
+  const my = Math.round((VIRTUAL_HEIGHT - mh) * 0.5);
+
+  if (input.pausePressed || input.wasPressed('KeyU')) {
+    onClose();
+    return;
+  }
+
+  if (input.mouseLeftClicked) {
+    UPGRADE_KEYS.forEach((key, i) => {
+      const ry = my + 98 + i * 82;
+      const btnRect: Rect = { x: mx + mw - 180, y: ry + 13, w: 140, h: 44 };
+      const lvl = save.data.upgrades[key];
+      const cost = save.getUpgradeCost(key);
+      if (lvl < 3 && save.data.goldenTacos >= cost && pointInRect(input.mouseX, input.mouseY, btnRect)) {
+        if (save.buyUpgrade(key)) {
+          onUpgradeBought();
+        }
+      }
+    });
+
+    const closeBtn: Rect = { x: VIRTUAL_WIDTH * 0.5 - 120, y: my + mh - 64, w: 240, h: 44 };
+    if (pointInRect(input.mouseX, input.mouseY, closeBtn)) {
+      onClose();
+    }
+  }
+}
+
+export function renderUpgradeModal(
+  ctx: CanvasRenderingContext2D,
+  assets: AssetLoader,
+  input: InputManager,
+  save: SaveManager
 ): void {
   ctx.save();
   ctx.fillStyle = 'rgba(13, 10, 20, 0.8)';
@@ -325,21 +365,11 @@ export function renderAndHandleUpgradeModal(
       '#38b764',
       !canBuy
     );
-
-    if (hovered && input.mouseLeftClicked && canBuy) {
-      if (save.buyUpgrade(item.key)) {
-        onUpgradeBought();
-      }
-    }
   });
 
   const closeBtn: Rect = { x: VIRTUAL_WIDTH * 0.5 - 120, y: my + mh - 64, w: 240, h: 44 };
   const closeHover = pointInRect(input.mouseX, input.mouseY, closeBtn);
   drawPixelButton(ctx, closeBtn, 'Закрити [Esc]', closeHover, '#e43b44');
-
-  if ((closeHover && input.mouseLeftClicked) || input.pausePressed || input.interactPressed) {
-    onClose();
-  }
 
   ctx.restore();
 }

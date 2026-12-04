@@ -20,10 +20,11 @@ import { TACO_SPECS, TacoElementSystem } from '../mechanics/TacoMechanics';
 import {
   drawPixelButton,
   drawPixelPanel,
+  handleUpgradeModalInput,
   pointInRect,
-  renderAndHandleUpgradeModal,
   renderDialogueBox,
   renderGameplayHUD,
+  renderUpgradeModal,
 } from '../ui/GameUI';
 
 export class PlayScene implements Scene {
@@ -43,6 +44,7 @@ export class PlayScene implements Scene {
   private shopOpen = false;
   private paused = false;
   private victoryState: 'none' | 'levelComplete' | 'gameWon' = 'none';
+  private bossDefeatDelay = -1;
   private elapsedSec = 0;
   private worldTime = 0;
   private hitstopTimer = 0;
@@ -69,6 +71,8 @@ export class PlayScene implements Scene {
     this.particles.clear();
     this.projectiles = [];
     this.iceBridges = [];
+    this.victoryState = 'none';
+    this.bossDefeatDelay = -1;
 
     this.level = buildLevel(
       this.levelId,
@@ -146,6 +150,34 @@ export class PlayScene implements Scene {
           5
         );
       }
+
+      const isFinal = this.victoryState === 'gameWon';
+      const nextBtn: Rect = { x: VIRTUAL_WIDTH * 0.5 - 180, y: 348, w: 360, h: 50 };
+      const menuBtn: Rect = {
+        x: VIRTUAL_WIDTH * 0.5 - 180,
+        y: isFinal ? 366 : 416,
+        w: 360,
+        h: 50,
+      };
+
+      if (!isFinal && this.levelId < 4) {
+        const clickedNext =
+          this.input.mouseLeftClicked && pointInRect(this.input.mouseX, this.input.mouseY, nextBtn);
+        if (clickedNext || this.input.wasPressed('Enter') || this.input.wasPressed('Space')) {
+          this.onAdvanceLevel(this.levelId + 1);
+          return;
+        }
+      }
+
+      const clickedMenu =
+        this.input.mouseLeftClicked && pointInRect(this.input.mouseX, this.input.mouseY, menuBtn);
+      const keyExit =
+        this.input.pausePressed ||
+        (isFinal && (this.input.wasPressed('Enter') || this.input.wasPressed('Space')));
+
+      if (clickedMenu || keyExit) {
+        this.onExitToMenu();
+      }
       return;
     }
 
@@ -163,10 +195,13 @@ export class PlayScene implements Scene {
       const advance =
         this.input.wasPressed('Space') ||
         this.input.wasPressed('Enter') ||
+        this.input.wasPressed('KeyJ') ||
+        this.input.wasPressed('KeyK') ||
+        this.input.pausePressed ||
         this.input.mouseLeftClicked;
 
       if (advance) {
-        if (this.dialogueCharIndex < activeLine.textUk.length) {
+        if (this.dialogueCharIndex < activeLine.textUk.length && !this.input.pausePressed) {
           this.dialogueCharIndex = activeLine.textUk.length;
         } else {
           this.dialogueQueue.shift();
@@ -181,13 +216,68 @@ export class PlayScene implements Scene {
       return;
     }
 
-    if (this.shopOpen) return;
+    if (this.shopOpen) {
+      handleUpgradeModalInput(
+        this.input,
+        this.save,
+        () => {
+          this.syncPlayerUpgrades();
+          this.audio.playSacredUnlock();
+        },
+        () => {
+          this.shopOpen = false;
+        }
+      );
+      return;
+    }
 
     if (this.input.pausePressed) {
       this.paused = !this.paused;
       return;
     }
-    if (this.paused) return;
+    if (this.paused) {
+      if (this.input.mouseLeftClicked) {
+        const actions = [
+          () => (this.paused = false),
+          () => this.initLevel(),
+          () => this.onExitToMenu(),
+        ];
+        actions.forEach((act, idx) => {
+          const r: Rect = { x: VIRTUAL_WIDTH * 0.5 - 170, y: 262 + idx * 66, w: 340, h: 50 };
+          if (pointInRect(this.input.mouseX, this.input.mouseY, r)) {
+            this.paused = false;
+            act();
+          }
+        });
+      } else if (this.input.wasPressed('Enter') || this.input.wasPressed('Space')) {
+        this.paused = false;
+      }
+      return;
+    }
+
+    // Short celebratory delay after boss defeat so player lands naturally before victory dialogue
+    if (this.bossDefeatDelay >= 0) {
+      this.bossDefeatDelay -= dt;
+      if (Math.random() < 0.45 && this.level.boss) {
+        this.particles.emitRainbowBurst(
+          this.level.boss.centerX + (Math.random() - 0.5) * 90,
+          this.level.boss.centerY + (Math.random() - 0.5) * 90,
+          6
+        );
+      }
+      if (this.bossDefeatDelay < 0) {
+        const finishGame = () => {
+          this.audio.setMusicMood('victory');
+          this.victoryState = 'gameWon';
+        };
+        if (this.level.blueprint.victoryDialogue && this.level.blueprint.victoryDialogue.length > 0) {
+          this.enqueueDialogue(this.level.blueprint.victoryDialogue, finishGame);
+        } else {
+          finishGame();
+        }
+        return;
+      }
+    }
 
     this.elapsedSec += dt;
 
@@ -514,22 +604,13 @@ export class PlayScene implements Scene {
   }
 
   private handleBossResult(res: 'shielded' | 'damaged' | 'defeated'): void {
-    if (res === 'defeated') {
+    if (res === 'defeated' && this.bossDefeatDelay < 0 && this.victoryState === 'none') {
+      this.hitstopTimer = 0;
       this.targetColorRestore = 1.0;
       this.camera.shake(12, 0.45);
       this.projectiles = [];
       this.save.completeLevel(4, this.elapsedSec);
-
-      const finishGame = () => {
-        this.audio.setMusicMood('victory');
-        this.victoryState = 'gameWon';
-      };
-
-      if (this.level.blueprint.victoryDialogue) {
-        this.enqueueDialogue(this.level.blueprint.victoryDialogue, finishGame);
-      } else {
-        finishGame();
-      }
+      this.bossDefeatDelay = 0.7;
     }
   }
 
@@ -615,19 +696,7 @@ export class PlayScene implements Scene {
     if (this.dialogueQueue.length > 0) {
       renderDialogueBox(ctx, this.dialogueQueue[0], this.dialogueCharIndex, this.assets);
     } else if (this.shopOpen) {
-      renderAndHandleUpgradeModal(
-        ctx,
-        this.assets,
-        this.input,
-        this.save,
-        () => {
-          this.syncPlayerUpgrades();
-          this.audio.playSacredUnlock();
-        },
-        () => {
-          this.shopOpen = false;
-        }
-      );
+      renderUpgradeModal(ctx, this.assets, this.input, this.save);
     } else if (this.paused) {
       this.renderPauseOverlay(ctx);
     } else if (this.victoryState !== 'none') {
@@ -897,20 +966,16 @@ export class PlayScene implements Scene {
     ctx.textAlign = 'center';
     ctx.fillText('ПАУЗА', VIRTUAL_WIDTH * 0.5, 224);
 
-    const btns: { label: string; accent: string; action: () => void }[] = [
-      { label: 'Продовжити', accent: '#38b764', action: () => (this.paused = false) },
-      { label: 'Спочатку', accent: '#29adff', action: () => this.initLevel() },
-      { label: 'Головне меню', accent: '#e43b44', action: () => this.onExitToMenu() },
+    const btns: { label: string; accent: string }[] = [
+      { label: 'Продовжити [Enter]', accent: '#38b764' },
+      { label: 'Спочатку', accent: '#29adff' },
+      { label: 'Головне меню', accent: '#e43b44' },
     ];
 
     btns.forEach((b, idx) => {
       const r: Rect = { x: VIRTUAL_WIDTH * 0.5 - 170, y: 262 + idx * 66, w: 340, h: 50 };
       const hov = pointInRect(this.input.mouseX, this.input.mouseY, r);
       drawPixelButton(ctx, r, b.label, hov, b.accent);
-      if (hov && this.input.mouseLeftClicked) {
-        this.paused = false;
-        b.action();
-      }
     });
     ctx.restore();
   }
@@ -954,18 +1019,18 @@ export class PlayScene implements Scene {
     if (!isFinal && this.levelId < 4) {
       const nextBtn: Rect = { x: VIRTUAL_WIDTH * 0.5 - 180, y: 348, w: 360, h: 50 };
       const hov = pointInRect(this.input.mouseX, this.input.mouseY, nextBtn);
-      drawPixelButton(ctx, nextBtn, `Наступний рівень (${this.levelId + 1}/4)`, hov, '#38b764');
-      if (hov && this.input.mouseLeftClicked) {
-        this.onAdvanceLevel(this.levelId + 1);
-      }
+      drawPixelButton(ctx, nextBtn, `Наступний рівень (${this.levelId + 1}/4) [Enter]`, hov, '#38b764');
     }
 
     const menuBtn: Rect = { x: VIRTUAL_WIDTH * 0.5 - 180, y: isFinal ? 366 : 416, w: 360, h: 50 };
     const menuHov = pointInRect(this.input.mouseX, this.input.mouseY, menuBtn);
-    drawPixelButton(ctx, menuBtn, 'Головне меню', menuHov, '#e43b44');
-    if (menuHov && this.input.mouseLeftClicked) {
-      this.onExitToMenu();
-    }
+    drawPixelButton(
+      ctx,
+      menuBtn,
+      isFinal ? 'Головне меню [Enter / Esc]' : 'Головне меню [Esc]',
+      menuHov,
+      '#e43b44'
+    );
 
     ctx.restore();
   }
