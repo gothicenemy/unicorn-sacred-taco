@@ -292,9 +292,16 @@ export function updateProjectiles(
     if (p.kind === 'cryo') {
       for (let checkR = row; checkR <= Math.min(tilemap.rows - 1, row + 2); checkR++) {
         if (tilemap.tiles[checkR]?.[col] === 3) {
-          const bridgeX = Math.max(0, col * ts - ts);
+          // Expand left/right up to 1 tile only into non-solid cells so ice bridges never clip into dirt walls
+          let startCol = col;
+          let endCol = col;
+          if (col > 0 && (tilemap.tiles[checkR]?.[col - 1] ?? 1) !== 1) startCol = col - 1;
+          if (col < tilemap.cols - 1 && (tilemap.tiles[checkR]?.[col + 1] ?? 1) !== 1) endCol = col + 1;
+
+          const bridgeX = startCol * ts;
+          const bridgeW = (endCol - startCol + 1) * ts;
           const bridgeY = checkR * ts - 2;
-          const newBridge: Rect = { x: bridgeX, y: bridgeY, w: ts * 3, h: 18 };
+          const newBridge: Rect = { x: bridgeX, y: bridgeY, w: bridgeW, h: 18 };
           const alreadyExists = iceBridges.some(
             (b) => Math.abs(b.rect.x - newBridge.x) < 28 && Math.abs(b.rect.y - newBridge.y) < 20
           );

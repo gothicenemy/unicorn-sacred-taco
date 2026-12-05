@@ -67,7 +67,7 @@ export class PlayScene implements Scene {
     this.initLevel();
   }
 
-  private initLevel(): void {
+  private initLevel(skipIntro = false): void {
     this.particles.clear();
     this.projectiles = [];
     this.iceBridges = [];
@@ -95,7 +95,7 @@ export class PlayScene implements Scene {
     this.targetColorRestore = this.colorRestore;
 
     this.audio.setMusicMood(this.level.blueprint.music);
-    if (this.level.blueprint.introDialogue.length > 0) {
+    if (!skipIntro && this.level.blueprint.introDialogue.length > 0) {
       this.enqueueDialogue(this.level.blueprint.introDialogue);
     }
   }
@@ -615,6 +615,12 @@ export class PlayScene implements Scene {
   }
 
   private respawnAtCheckpoint(): void {
+    // On the final Boss arena (no checkpoints), restart the boss duel cleanly without re-playing intro dialogue
+    if (this.levelId === 4 && this.level.boss && this.level.boss.alive) {
+      this.initLevel(true);
+      this.particles.addCombatText(this.player.centerX, this.player.body.y - 12, 'НОВА СПРОБА!', '#f4b41b');
+      return;
+    }
     this.player.body.x = this.respawnPoint.x;
     this.player.body.y = this.respawnPoint.y;
     this.player.body.vx = 0;
